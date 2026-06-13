@@ -1,0 +1,714 @@
+{
+  "info": {
+    "_postman_id": "plataforma-academica-assincrona",
+    "name": "Plataforma Academica Assincrona",
+    "description": "Collection para demonstração do trabalho de Arquitetura de Software — Eventos e Mensageria.\n\n**Ordem da apresentação:** execute as pastas na sequência numérica (00 → 06), depois use **08 - Consultas gerais** se precisar de endpoints avulsos.\n\n**Variáveis da collection:**\n- `baseUrl` = http://localhost:8080\n- `eventId` = cole-aqui-o-event-id (preenchido automaticamente nos POST 01, 03 e 04)\n- `correlationId` = cole-aqui-o-correlation-id (preenchido automaticamente nos mesmos POST)\n\nRoteiro completo: GUIA_APRESENTACAO.md (§3 e §4).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "eventId",
+      "value": "cole-aqui-o-event-id"
+    },
+    {
+      "key": "correlationId",
+      "value": "cole-aqui-o-correlation-id"
+    }
+  ],
+  "item": [
+    {
+      "name": "00 - Preparação",
+      "description": "Verificar API, diagnóstico, consumer e métricas iniciais antes da demonstração.",
+      "item": [
+        {
+          "name": "GET Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/health"
+          }
+        },
+        {
+          "name": "GET Diagnóstico",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/diagnostico"
+          }
+        },
+        {
+          "name": "GET Consumer Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/consumer/status"
+          }
+        },
+        {
+          "name": "GET Eventos Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/eventos/status"
+          }
+        },
+        {
+          "name": "GET Outbox Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/outbox/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 - Fluxo normal",
+      "description": "Cadastro com RabbitMQ e consumer ativos. Aguarde alguns segundos após o POST antes de consultar auditorias.",
+      "item": [
+        {
+          "name": "POST Cadastrar aluno normal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "",
+                  "if (json.eventId) {",
+                  "    pm.collectionVariables.set(\"eventId\", json.eventId);",
+                  "}",
+                  "",
+                  "if (json.correlationId) {",
+                  "    pm.collectionVariables.set(\"correlationId\", json.correlationId);",
+                  "}",
+                  "",
+                  "console.log(\"eventId salvo:\", pm.collectionVariables.get(\"eventId\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"João Silva\",\n  \"email\": \"normal.{{$timestamp}}@demo.local\",\n  \"forcarErro\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/alunos"
+          }
+        },
+        {
+          "name": "GET Outbox Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/outbox/status"
+          }
+        },
+        {
+          "name": "GET Auditorias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auditorias?page=0&size=20"
+          }
+        },
+        {
+          "name": "GET Tentativas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/tentativas?page=0&size=20"
+          }
+        },
+        {
+          "name": "GET Eventos Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/eventos/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Consumer indisponível",
+      "description": "Pausar o consumer, cadastrar alunos (API continua 201), verificar fila no RabbitMQ, retomar e conferir auditorias.",
+      "item": [
+        {
+          "name": "POST Pausar Consumer",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/consumer/pausar"
+          }
+        },
+        {
+          "name": "GET Consumer Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/consumer/status"
+          }
+        },
+        {
+          "name": "POST Cadastrar aluno com consumer pausado 1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Aluno Pausado 1\",\n  \"email\": \"pausado1.{{$timestamp}}@demo.local\",\n  \"forcarErro\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/alunos"
+          }
+        },
+        {
+          "name": "POST Cadastrar aluno com consumer pausado 2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Aluno Pausado 2\",\n  \"email\": \"pausado2.{{$timestamp}}@demo.local\",\n  \"forcarErro\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/alunos"
+          }
+        },
+        {
+          "name": "GET Auditorias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auditorias?page=0&size=20"
+          }
+        },
+        {
+          "name": "POST Retomar Consumer",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/consumer/retomar"
+          }
+        },
+        {
+          "name": "GET Auditorias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auditorias?page=0&size=20"
+          }
+        },
+        {
+          "name": "GET Eventos Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/eventos/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - RabbitMQ indisponível e Outbox",
+      "description": "Antes de executar o cadastro desta seção, pare manualmente o serviço RabbitMQ. Depois, religue o RabbitMQ e execute as consultas finais (a partir de \"GET Outbox Status - Após religar RabbitMQ\").",
+      "item": [
+        {
+          "name": "GET Diagnóstico",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/diagnostico"
+          }
+        },
+        {
+          "name": "POST Cadastrar aluno com RabbitMQ fora",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "",
+                  "if (json.eventId) {",
+                  "    pm.collectionVariables.set(\"eventId\", json.eventId);",
+                  "}",
+                  "",
+                  "if (json.correlationId) {",
+                  "    pm.collectionVariables.set(\"correlationId\", json.correlationId);",
+                  "}",
+                  "",
+                  "console.log(\"eventId salvo:\", pm.collectionVariables.get(\"eventId\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Aluno Rabbit Off\",\n  \"email\": \"rabbitoff.{{$timestamp}}@demo.local\",\n  \"forcarErro\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/alunos"
+          }
+        },
+        {
+          "name": "GET Outbox Listar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/outbox?page=0&size=20"
+          }
+        },
+        {
+          "name": "GET Outbox Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/outbox/status"
+          }
+        },
+        {
+          "name": "GET Auditorias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auditorias?page=0&size=20"
+          }
+        },
+        {
+          "name": "GET Outbox por EventId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/outbox/{{eventId}}"
+          }
+        },
+        {
+          "name": "GET Diagnóstico",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/diagnostico"
+          }
+        },
+        {
+          "name": "GET Outbox Status - Após religar RabbitMQ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/outbox/status"
+          }
+        },
+        {
+          "name": "GET Auditorias - Após religar RabbitMQ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auditorias?page=0&size=20"
+          }
+        },
+        {
+          "name": "GET Tentativas por EventId - Após religar RabbitMQ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/tentativas/{{eventId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Retry e DLQ",
+      "description": "Simula falha no consumer (forcarErro=true). Aguarde cerca de 25–30s após o POST antes das consultas de tentativas (3 retries × TTL 5s).",
+      "item": [
+        {
+          "name": "POST Cadastrar aluno forçando erro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "",
+                  "if (json.eventId) {",
+                  "    pm.collectionVariables.set(\"eventId\", json.eventId);",
+                  "}",
+                  "",
+                  "if (json.correlationId) {",
+                  "    pm.collectionVariables.set(\"correlationId\", json.correlationId);",
+                  "}",
+                  "",
+                  "console.log(\"eventId salvo:\", pm.collectionVariables.get(\"eventId\"));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Aluno Com Erro\",\n  \"email\": \"erro.{{$timestamp}}@demo.local\",\n  \"forcarErro\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/alunos"
+          }
+        },
+        {
+          "name": "GET Tentativas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/tentativas?page=0&size=20"
+          }
+        },
+        {
+          "name": "GET Tentativas por EventId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/tentativas/{{eventId}}"
+          }
+        },
+        {
+          "name": "GET Auditorias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auditorias?page=0&size=20"
+          }
+        },
+        {
+          "name": "GET Eventos Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/eventos/status"
+          }
+        },
+        {
+          "name": "GET Outbox Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/outbox/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Carga e backlog",
+      "description": "Cria 30 cadastros de uma vez. Observe backlog na Outbox e processamento gradual (aguarde entre consultas).",
+      "item": [
+        {
+          "name": "POST Carga alunos quantidade=30",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/testes/carga/alunos?quantidade=30"
+          }
+        },
+        {
+          "name": "GET Outbox Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/outbox/status"
+          }
+        },
+        {
+          "name": "GET Eventos Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/eventos/status"
+          }
+        },
+        {
+          "name": "GET Auditorias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auditorias?page=0&size=20"
+          }
+        },
+        {
+          "name": "GET Outbox Listar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/outbox?page=0&size=20"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Diagnóstico e erros",
+      "description": "Erros padronizados (ApiErrorResponse): validação 400 e Outbox inexistente 404.",
+      "item": [
+        {
+          "name": "GET Diagnóstico",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/diagnostico"
+          }
+        },
+        {
+          "name": "POST Aluno - Erro 400 validação",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"\",\n  \"email\": \"email-invalido\",\n  \"forcarErro\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/alunos"
+          }
+        },
+        {
+          "name": "GET Outbox - Erro 404 Outbox",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/outbox/00000000-0000-0000-0000-000000000000"
+          }
+        },
+        {
+          "name": "GET Eventos Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/eventos/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Consultas gerais",
+      "description": "Endpoints avulsos para consulta ou repetição fora do roteiro numerado.",
+      "item": [
+        {
+          "name": "Alunos",
+          "item": [
+            {
+              "name": "GET Listar Alunos",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/alunos?page=0&size=20"
+              }
+            },
+            {
+              "name": "POST Cadastrar Aluno",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"Aluno Avulso\",\n  \"email\": \"avulso.{{$timestamp}}@demo.local\",\n  \"forcarErro\": false\n}"
+                },
+                "url": "{{baseUrl}}/api/alunos"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consumer",
+          "item": [
+            {
+              "name": "GET Consumer Status",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/consumer/status"
+              }
+            },
+            {
+              "name": "POST Pausar Consumer",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/consumer/pausar"
+              }
+            },
+            {
+              "name": "POST Retomar Consumer",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{baseUrl}}/api/consumer/retomar"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Outbox",
+          "item": [
+            {
+              "name": "GET Outbox Listar",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/outbox?page=0&size=20"
+              }
+            },
+            {
+              "name": "GET Outbox Status",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/outbox/status"
+              }
+            },
+            {
+              "name": "GET Outbox por EventId",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/outbox/{{eventId}}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Auditorias",
+          "item": [
+            {
+              "name": "GET Auditorias",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/auditorias?page=0&size=20"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tentativas",
+          "item": [
+            {
+              "name": "GET Tentativas",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/tentativas?page=0&size=20"
+              }
+            },
+            {
+              "name": "GET Tentativas por EventId",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/tentativas/{{eventId}}"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Métricas",
+          "item": [
+            {
+              "name": "GET Eventos Status",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/eventos/status"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Diagnóstico",
+          "item": [
+            {
+              "name": "GET Health",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/health"
+              }
+            },
+            {
+              "name": "GET Diagnóstico",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/diagnostico"
+              }
+            },
+            {
+              "name": "POST Aluno - Erro 400 validação",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nome\": \"\",\n  \"email\": \"email-invalido\",\n  \"forcarErro\": false\n}"
+                },
+                "url": "{{baseUrl}}/api/alunos"
+              }
+            },
+            {
+              "name": "GET Outbox - Erro 404",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/api/outbox/00000000-0000-0000-0000-000000000000"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
