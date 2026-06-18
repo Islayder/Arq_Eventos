@@ -1,8 +1,8 @@
-{
+﻿{
   "info": {
     "_postman_id": "plataforma-academica-assincrona",
     "name": "Plataforma Academica Assincrona",
-    "description": "Collection para demonstração do trabalho de Arquitetura de Software — Eventos e Mensageria.\n\n**Ordem da apresentação:** execute as pastas na sequência numérica (00 → 06), depois use **08 - Consultas gerais** se precisar de endpoints avulsos.\n\n**Variáveis da collection:**\n- `baseUrl` = http://localhost:8080\n- `eventId` = cole-aqui-o-event-id (preenchido automaticamente nos POST 01, 03 e 04)\n- `correlationId` = cole-aqui-o-correlation-id (preenchido automaticamente nos mesmos POST)\n\nRoteiro completo: GUIA_APRESENTACAO.md (§3 e §4).",
+    "description": "Collection para demonstracao do trabalho de Arquitetura de Software - Eventos e Mensageria. Pode ser importada no Insomnia.\n\n**Ordem da apresentaÃ§Ã£o:** execute as pastas na sequÃªncia numÃ©rica (00 â†’ 06), depois use **08 - Consultas gerais** se precisar de endpoints avulsos.\n\n**VariÃ¡veis da collection:**\n- `baseUrl` = http://localhost:8080\n- `eventId` = cole-aqui-o-event-id (preenchido automaticamente nos POST 01, 03 e 04)\n- `correlationId` = cole-aqui-o-correlation-id (preenchido automaticamente nos mesmos POST)\n\nUse as pastas numeradas como roteiro de demonstracao no Insomnia.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -21,8 +21,8 @@
   ],
   "item": [
     {
-      "name": "00 - Preparação",
-      "description": "Verificar API, diagnóstico, consumer e métricas iniciais antes da demonstração.",
+      "name": "00 - PreparaÃ§Ã£o",
+      "description": "Verificar API, diagnÃ³stico, consumer e mÃ©tricas iniciais antes da demonstraÃ§Ã£o.",
       "item": [
         {
           "name": "GET Health",
@@ -33,7 +33,7 @@
           }
         },
         {
-          "name": "GET Diagnóstico",
+          "name": "GET DiagnÃ³stico",
           "request": {
             "method": "GET",
             "header": [],
@@ -68,7 +68,7 @@
     },
     {
       "name": "01 - Fluxo normal",
-      "description": "Cadastro com RabbitMQ e consumer ativos. Aguarde alguns segundos após o POST antes de consultar auditorias.",
+      "description": "Cadastro com RabbitMQ e consumer ativos. Aguarde alguns segundos apÃ³s o POST antes de consultar auditorias.",
       "item": [
         {
           "name": "POST Cadastrar aluno normal",
@@ -103,7 +103,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"João Silva\",\n  \"email\": \"normal.{{$timestamp}}@demo.local\",\n  \"forcarErro\": false\n}"
+              "raw": "{\n  \"nome\": \"JoÃ£o Silva\",\n  \"email\": \"normal.{{$timestamp}}@demo.local\",\n  \"forcarErro\": false\n}"
             },
             "url": "{{baseUrl}}/api/alunos"
           }
@@ -143,7 +143,7 @@
       ]
     },
     {
-      "name": "02 - Consumer indisponível",
+      "name": "02 - Consumer indisponÃ­vel",
       "description": "Pausar o consumer, cadastrar alunos (API continua 201), verificar fila no RabbitMQ, retomar e conferir auditorias.",
       "item": [
         {
@@ -231,11 +231,11 @@
       ]
     },
     {
-      "name": "03 - RabbitMQ indisponível e Outbox",
-      "description": "Antes de executar o cadastro desta seção, pare manualmente o serviço RabbitMQ. Depois, religue o RabbitMQ e execute as consultas finais (a partir de \"GET Outbox Status - Após religar RabbitMQ\").",
+      "name": "03 - RabbitMQ indisponÃ­vel e Outbox",
+      "description": "Antes de executar o cadastro desta seÃ§Ã£o, pare manualmente o serviÃ§o RabbitMQ. Depois, religue o RabbitMQ e execute as consultas finais (a partir de \"GET Outbox Status - ApÃ³s religar RabbitMQ\").",
       "item": [
         {
-          "name": "GET Diagnóstico",
+          "name": "GET DiagnÃ³stico",
           "request": {
             "method": "GET",
             "header": [],
@@ -313,7 +313,7 @@
           }
         },
         {
-          "name": "GET Diagnóstico",
+          "name": "GET DiagnÃ³stico",
           "request": {
             "method": "GET",
             "header": [],
@@ -321,7 +321,7 @@
           }
         },
         {
-          "name": "GET Outbox Status - Após religar RabbitMQ",
+          "name": "GET Outbox Status - ApÃ³s religar RabbitMQ",
           "request": {
             "method": "GET",
             "header": [],
@@ -329,7 +329,7 @@
           }
         },
         {
-          "name": "GET Auditorias - Após religar RabbitMQ",
+          "name": "GET Auditorias - ApÃ³s religar RabbitMQ",
           "request": {
             "method": "GET",
             "header": [],
@@ -337,7 +337,7 @@
           }
         },
         {
-          "name": "GET Tentativas por EventId - Após religar RabbitMQ",
+          "name": "GET Tentativas por EventId - ApÃ³s religar RabbitMQ",
           "request": {
             "method": "GET",
             "header": [],
@@ -348,10 +348,10 @@
     },
     {
       "name": "04 - Retry e DLQ",
-      "description": "Simula falha no consumer (forcarErro=true). Aguarde cerca de 25–30s após o POST antes das consultas de tentativas (3 retries × TTL 5s).",
+      "description": "Simula falha no consumer (forcarErro=true). Aguarde cerca de 25â€“30s apÃ³s o POST antes das consultas de tentativas (3 retries Ã— TTL 5s).",
       "item": [
         {
-          "name": "POST Cadastrar aluno forçando erro",
+          "name": "POST Cadastrar aluno forÃ§ando erro",
           "event": [
             {
               "listen": "test",
@@ -477,11 +477,11 @@
       ]
     },
     {
-      "name": "06 - Diagnóstico e erros",
-      "description": "Erros padronizados (ApiErrorResponse): validação 400 e Outbox inexistente 404.",
+      "name": "06 - DiagnÃ³stico e erros",
+      "description": "Erros padronizados (ApiErrorResponse): validaÃ§Ã£o 400 e Outbox inexistente 404.",
       "item": [
         {
-          "name": "GET Diagnóstico",
+          "name": "GET DiagnÃ³stico",
           "request": {
             "method": "GET",
             "header": [],
@@ -489,7 +489,7 @@
           }
         },
         {
-          "name": "POST Aluno - Erro 400 validação",
+          "name": "POST Aluno - Erro 400 validaÃ§Ã£o",
           "request": {
             "method": "POST",
             "header": [
@@ -525,7 +525,7 @@
     },
     {
       "name": "08 - Consultas gerais",
-      "description": "Endpoints avulsos para consulta ou repetição fora do roteiro numerado.",
+      "description": "Endpoints avulsos para consulta ou repetiÃ§Ã£o fora do roteiro numerado.",
       "item": [
         {
           "name": "Alunos",
@@ -650,7 +650,7 @@
           ]
         },
         {
-          "name": "Métricas",
+          "name": "MÃ©tricas",
           "item": [
             {
               "name": "GET Eventos Status",
@@ -663,7 +663,7 @@
           ]
         },
         {
-          "name": "Diagnóstico",
+          "name": "DiagnÃ³stico",
           "item": [
             {
               "name": "GET Health",
@@ -674,7 +674,7 @@
               }
             },
             {
-              "name": "GET Diagnóstico",
+              "name": "GET DiagnÃ³stico",
               "request": {
                 "method": "GET",
                 "header": [],
@@ -682,7 +682,7 @@
               }
             },
             {
-              "name": "POST Aluno - Erro 400 validação",
+              "name": "POST Aluno - Erro 400 validaÃ§Ã£o",
               "request": {
                 "method": "POST",
                 "header": [
@@ -712,3 +712,4 @@
     }
   ]
 }
+

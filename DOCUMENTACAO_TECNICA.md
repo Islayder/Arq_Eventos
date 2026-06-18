@@ -1,6 +1,6 @@
 # Documentação Técnica — Plataforma Acadêmica Assíncrona
 
-Referência técnica completa da solução. Para apresentação em sala, use [GUIA_APRESENTACAO.md](GUIA_APRESENTACAO.md).
+Referência técnica completa da solução para apresentação em sala e demonstração com Insomnia + RabbitMQ.
 
 ---
 
@@ -23,11 +23,11 @@ Sem mensageria, tudo ficaria **acoplado e síncrono**: a API esperaria o process
 
 ## 3. Visão geral da arquitetura
 
-**Diagrama visual:** [docs/diagramas/arquitetura-geral.png](docs/diagramas/arquitetura-geral.png) *(visão simplificada opcional: [Arquitetura_Fluxo.png](docs/diagramas/Arquitetura_Fluxo.png))*
+**Diagrama visual:** [docs/diagramas/arquitetura-geral.png](docs/diagramas/arquitetura-geral.png) *(visão simplificada opcional: [Arquitetura_Fluxo.png](docs/diagramas/Arquitetura_Fluxo.png))*.
 
 | Componente | Papel |
 |------------|-------|
-| Cliente / Postman | Dispara requisições HTTP |
+| Cliente / Insomnia | Dispara requisições HTTP |
 | API Spring Boot | Expõe REST, valida entrada |
 | Controller | Recebe HTTP, delega ao Service |
 | Service | Regras de negócio, transação cadastro + Outbox |
@@ -317,7 +317,7 @@ O aluno existe **antes** da auditoria aparecer. Isso é **esperado** em arquitet
 | DLQ | `fila.aluno-cadastrado.dlq` | `forcarErro=true` após 3 tentativas |
 | Tempo publicação → processamento | `tempoProcessamentoMs` | Auditoria, `/api/eventos/status` |
 | Consistência eventual | Aluno antes da auditoria | Comparar endpoints |
-| Falhas | Validação, simulação, broker fora | §9, Postman pasta Diagnóstico |
+| Falhas | Validação, simulação, broker fora | §9, collection no Insomnia |
 | Disponibilidade | Outbox + filas + pausa consumer | `/api/diagnostico` |
 | Escalabilidade | Fluxo desacoplado, batch Outbox | Teste de carga, §12 |
 | Rastreabilidade | IDs + histórico | `eventId`, `/api/tentativas` |

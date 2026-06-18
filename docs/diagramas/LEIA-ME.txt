@@ -1,9 +1,9 @@
-Diagrama de arquitetura
+Diagramas de arquitetura
 
-Arquivo principal (referenciado no README, GUIA e DOCUMENTACAO):
+Arquivo principal:
 
   arquitetura-geral.png
 
-Visão simplificada opcional:
+Visao simplificada opcional:
 
   Arquitetura_Fluxo.png

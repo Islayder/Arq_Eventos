@@ -1,10 +1,10 @@
-# Plataforma Acadêmica Assíncrona
+# Plataforma Academica Assincrona
 
-Trabalho de **Arquitetura de Software** — Arquitetura Orientada a Eventos e Mensageria.
+Trabalho de **Arquitetura de Software** - Arquitetura Orientada a Eventos e Mensageria.
 
 ## Resumo
 
-A aplicação simula o cadastro de alunos em uma plataforma acadêmica. A ação principal salva o aluno e registra um evento na **Transactional Outbox** (mesma transação no H2). Um publicador assíncrono (`OutboxPublisher`) envia o evento ao **RabbitMQ**, e um **Consumer** processa em segundo plano auditoria, histórico de tentativas, métricas, retry e DLQ — sem bloquear a resposta HTTP do cadastro.
+A aplicacao simula o cadastro de alunos em uma plataforma academica. A acao principal salva o aluno e registra um evento na **Transactional Outbox** na mesma transacao do H2. Um publicador assincrono (`OutboxPublisher`) envia o evento ao **RabbitMQ**, e um **Consumer** processa em segundo plano auditoria, historico de tentativas, metricas, retry e DLQ, sem bloquear a resposta HTTP do cadastro.
 
 ## Tecnologias
 
@@ -16,100 +16,127 @@ A aplicação simula o cadastro de alunos em uma plataforma acadêmica. A ação
 - RabbitMQ
 - H2 Database
 - Maven
-- Postman
+- Insomnia
 
 ## Arquitetura resumida
 
-```
+```text
 POST /api/alunos
-  → Controller
-  → Service
-  → Repository
-  → H2
-  → OutboxEvent
-  → resposta 201
-  → OutboxPublisher
-  → RabbitMQ
-  → Consumer
-  → Auditoria / Tentativas / Métricas
+  -> Controller
+  -> Service
+  -> Repository
+  -> H2
+  -> OutboxEvent
+  -> resposta 201
+  -> OutboxPublisher
+  -> RabbitMQ
+  -> Consumer
+  -> Auditoria / Tentativas / Metricas
 ```
 
-- O **Controller** responde a ação principal (cadastro) ao cliente.
-- O **RabbitMQ** não responde o usuário; apenas armazena e entrega mensagens.
-- O **Consumer** executa tarefas secundárias de forma assíncrona, acionado pelo Spring AMQP quando há mensagem na fila.
+- O **Controller** responde a acao principal, que e o cadastro do aluno.
+- O **RabbitMQ** nao responde o usuario; ele armazena e entrega mensagens.
+- O **Consumer** executa tarefas secundarias de forma assincrona, acionado pelo Spring AMQP quando ha mensagem na fila.
 
 Detalhes em [DOCUMENTACAO_TECNICA.md](DOCUMENTACAO_TECNICA.md).
 
 ## Diagrama de arquitetura
 
-O diagrama de arquitetura mostra a separação entre o fluxo principal da API, a Transactional Outbox, o RabbitMQ e o Consumer assíncrono.
+O diagrama mostra a separacao entre o fluxo principal da API, a Transactional Outbox, o RabbitMQ e o Consumer assincrono.
 
 - **Principal:** [docs/diagramas/arquitetura-geral.png](docs/diagramas/arquitetura-geral.png)
-- **Opcional (visão simplificada):** [docs/diagramas/Arquitetura_Fluxo.png](docs/diagramas/Arquitetura_Fluxo.png)
+- **Opcional:** [docs/diagramas/Arquitetura_Fluxo.png](docs/diagramas/Arquitetura_Fluxo.png)
 
 ## Como rodar
 
-### Pré-requisitos
+### Pre-requisitos
 
-1. **RabbitMQ** em execução (serviço local ou instalação padrão).
-2. Painel de gerenciamento: http://localhost:15672 — usuário `guest`, senha `guest`.
+1. **RabbitMQ** em execucao.
+2. Painel de gerenciamento: http://localhost:15672
+3. Usuario padrao: `guest`
+4. Senha padrao: `guest`
+5. **Insomnia** para executar as chamadas HTTP da demonstracao.
 
-### Build e execução
+### Build e execucao
 
 ```bash
 .\mvnw.cmd clean install
 .\mvnw.cmd spring-boot:run
 ```
 
-- API: http://localhost:8080  
-- H2 Console: http://localhost:8080/h2-console — JDBC `jdbc:h2:mem:academico`, usuário `sa`, senha vazia.
+- API: http://localhost:8080
+- H2 Console: http://localhost:8080/h2-console
+- JDBC: `jdbc:h2:mem:academico`
+- Usuario H2: `sa`
+- Senha H2: vazia
 
-## Postman
+## Demonstracao com Insomnia e RabbitMQ
 
-1. Importe `docs/postman_collection_plataforma_academica_assincrona.json`.
-2. Variáveis da collection (já pré-configuradas):
-   - `baseUrl` = `http://localhost:8080`
-   - `eventId` = `cole-aqui-o-event-id` (atualizado automaticamente nos POST das pastas 01, 03 e 04)
-   - `correlationId` = `cole-aqui-o-correlation-id` (mesmos POST)
-3. Siga a ordem do [GUIA_APRESENTACAO.md](GUIA_APRESENTACAO.md) (§3 e §4). Na collection, execute as pastas **na ordem numérica**:
+Importe no Insomnia a collection [docs/collections_plataforma_academica_assincrona.json](docs/collections_plataforma_academica_assincrona.json). Use o painel do RabbitMQ para mostrar as filas recebendo, acumulando e entregando mensagens.
 
-| Pasta | Conteúdo |
-|-------|----------|
-| **00 - Preparação** | Health, diagnóstico, consumer, métricas e outbox iniciais |
-| **01 - Fluxo normal** | Cadastro, outbox, auditorias, tentativas |
-| **02 - Consumer indisponível** | Pausar, cadastros, fila RabbitMQ, retomar |
-| **03 - RabbitMQ indisponível e Outbox** | Parar RabbitMQ → cadastro → religar broker |
-| **04 - Retry e DLQ** | `forcarErro=true`, histórico de tentativas |
-| **05 - Carga e backlog** | 30 cadastros, backlog na Outbox |
-| **06 - Diagnóstico e erros** | Erros 400 e 404 padronizados |
-| **08 - Consultas gerais** | Endpoints avulsos por domínio |
+Roteiro sugerido:
+
+| Etapa | Objetivo | Como demonstrar |
+|-------|----------|-----------------|
+| 1 | Verificar saude inicial | `GET /api/health`, `GET /api/diagnostico` |
+| 2 | Fluxo normal | `POST /api/alunos`, depois consultar outbox, auditorias e tentativas |
+| 3 | Mensagem na fila | Abrir RabbitMQ Management em `http://localhost:15672` e verificar `fila.aluno-cadastrado` |
+| 4 | Consumer indisponivel | `POST /api/consumer/pausar`, cadastrar alunos, observar mensagens acumulando, depois `POST /api/consumer/retomar` |
+| 5 | Retry e DLQ | Cadastrar aluno com `"forcarErro": true` e acompanhar tentativas ate a DLQ |
+| 6 | RabbitMQ indisponivel | Parar o RabbitMQ, cadastrar aluno, verificar Outbox com falha temporaria, religar RabbitMQ e observar republicacao |
+| 7 | Carga e backlog | `POST /api/testes/carga/alunos?quantidade=30`, acompanhar backlog e processamento gradual |
+
+Exemplo de cadastro normal:
+
+```json
+{
+  "nome": "Joao Silva",
+  "email": "joao.silva.demo@demo.local",
+  "forcarErro": false
+}
+```
+
+Exemplo para demonstrar retry e DLQ:
+
+```json
+{
+  "nome": "Aluno Com Erro",
+  "email": "aluno.erro.demo@demo.local",
+  "forcarErro": true
+}
+```
 
 ## Endpoints principais
 
-| Grupo | Método | Endpoint |
+| Grupo | Metodo | Endpoint |
 |-------|--------|----------|
-| **Health / Diagnóstico** | GET | `/api/health`, `/api/diagnostico` |
+| **Health / Diagnostico** | GET | `/api/health`, `/api/diagnostico` |
 | **Alunos** | POST, GET | `/api/alunos`, `/api/alunos?page=&size=` |
 | **Consumer** | GET, POST | `/api/consumer/status`, `/api/consumer/pausar`, `/api/consumer/retomar` |
 | **Outbox** | GET | `/api/outbox`, `/api/outbox/status`, `/api/outbox/{eventId}` |
 | **Auditorias** | GET | `/api/auditorias?page=&size=` |
 | **Tentativas** | GET | `/api/tentativas`, `/api/tentativas/{eventId}` |
-| **Métricas** | GET | `/api/eventos/status` |
+| **Metricas** | GET | `/api/eventos/status` |
 | **Testes de carga** | POST | `/api/testes/carga/alunos?quantidade=` |
 
-Parâmetros de paginação (listagens): `page` (default 0), `size` (default 20, máximo 100).
+Parametros de paginacao nas listagens:
 
-## Documentos principais
+- `page`: default `0`
+- `size`: default `20`, maximo `100`
 
-| Documento | Conteúdo |
-|-----------|----------|
-| [DOCUMENTACAO_TECNICA.md](DOCUMENTACAO_TECNICA.md) | Arquitetura, fluxos, Outbox, retry, DLQ, falhas, disponibilidade, requisitos |
-| [GUIA_APRESENTACAO.md](GUIA_APRESENTACAO.md) | Roteiro de 20 min, ordem Postman, falas, Q&A, plano B |
-| [VALIDACAO_FINAL.md](VALIDACAO_FINAL.md) | Evidência de build e testes de fechamento (pastas Postman 00–06) |
+## Documentos e artefatos
+
+| Artefato | Conteudo |
+|----------|----------|
+| [DOCUMENTACAO_TECNICA.md](DOCUMENTACAO_TECNICA.md) | Arquitetura, fluxos, Outbox, retry, DLQ, falhas, disponibilidade e requisitos |
+| [docs/collections_plataforma_academica_assincrona.json](docs/collections_plataforma_academica_assincrona.json) | Collection de requisicoes para importar no Insomnia |
+| [docs/diagramas/arquitetura-geral.png](docs/diagramas/arquitetura-geral.png) | Diagrama principal da arquitetura |
+| [docs/diagramas/Arquitetura_Fluxo.png](docs/diagramas/Arquitetura_Fluxo.png) | Diagrama simplificado do fluxo |
 
 ## Entrega
 
-- Código-fonte e `pom.xml`
-- `README.md`, `DOCUMENTACAO_TECNICA.md`, `GUIA_APRESENTACAO.md`, `VALIDACAO_FINAL.md`
-- `docs/postman_collection_plataforma_academica_assincrona.json`
-- `docs/diagramas/arquitetura-geral.png`
+- Codigo-fonte e `pom.xml`
+- `README.md`
+- `DOCUMENTACAO_TECNICA.md`
+- Collection em `docs/collections_plataforma_academica_assincrona.json`
+- Diagramas em `docs/diagramas`
